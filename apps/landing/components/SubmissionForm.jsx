@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
+import PaymentNotice from "@/components/PaymentNotice";
 
 const autoComplete = { email: "email", name: "name", phone: "tel" };
 
@@ -102,8 +103,17 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
     startTransition(() => formAction(form));
   }
 
+  if (state.ok && state.payment) {
+    return (
+      <div role="status">
+        <PaymentNotice labels={labels} title={labels.paymentSuccess} />
+      </div>
+    );
+  }
+
   if (state.ok) {
-    return <p role="status" className="border border-accent bg-panel p-8 font-display text-xl">{state.waitlisted ? labels.waitlisted : labels.success}</p>;
+    const message = state.waitlisted ? labels.waitlisted : state.confirmed ? labels.confirmedSuccess : labels.success;
+    return <p role="status" className="border border-accent bg-panel p-8 font-display text-xl">{message}</p>;
   }
 
   return (

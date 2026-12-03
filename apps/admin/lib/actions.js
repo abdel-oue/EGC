@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { resources, submissions, validateResource } from "@egc/shared/resources.js";
 import { createBracket, seedEntries, setWinner } from "@egc/shared/bracket.js";
 import { casablancaDateTime } from "@egc/shared/dates.js";
+import { confirmationEmail, sendEmail } from "@egc/shared/email.js";
+import fr from "@egc/shared/dictionaries/fr.json";
+import en from "@egc/shared/dictionaries/en.json";
 import { requireStaff } from "@/lib/auth";
 
 async function uploadImage(client, file) {
@@ -178,6 +181,56 @@ export async function setRegistrationFlag(eventId, id, flag, value) {
 
   revalidatePath(`/events/${eventId}`);
   return { success: "saved" };
+}
+
+// "Your place is confirmed": emails the registrant in their language, then approves the entry.
+export async function sendConfirmation(eventId, id) {
+  const { client } = await requireStaff();
+
+  if (!uuid.test(eventId) || !uuid.test(id)) {
+    return { error: "error" };
+  }
+
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM) {
+    return { error: "emailUnavailable" };
+  }
+
+  const [{ data: event }, { data: registration }] = await Promise.all([
+    client.from("events").select("*").eq("id", eventId).maybeSingle(),
+    client.from("event_registrations").select("*").eq("event_id", eventId).eq("id", id).maybeSingle(),
+  ]);
+
+  if (!event || !registration) {
+    return { error: "error" };
+  }
+
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const locale = registration.locale === "en" ? "en" : "fr";
+  const sent = await sendEmail({
+    to: registration.email,
+    ...confirmationEmail({
+      event,
+      registration,
+      copy: (locale === "en" ? en : fr).content,
+      siteUrl: `${site}/${locale}`,
+      logoUrl: `${site}/brand/logo-email.png`,
+    }),
+  });
+
+  if (!sent) {
+    return { error: "emailFailed" };
+  }
+
+  const { error } = await client.from("event_registrations")
+    .update({ status: "approved", confirmation_sent_at: new Date().toISOString() })
+    .eq("event_id", eventId).eq("id", id).select("id").single();
+
+  if (error) {
+    return { error: "error" };
+  }
+
+  revalidatePath(`/events/${eventId}`);
+  return { success: "confirmationDone", email: registration.email };
 }
 
 // Fisher–Yates with the platform CSPRNG.

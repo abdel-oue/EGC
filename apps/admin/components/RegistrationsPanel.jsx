@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import t from "@egc/shared/admin.json";
 import { eventDate } from "@egc/shared/i18n.js";
-import { setRegistrationFlag, updateRegistrations } from "@/lib/actions";
+import { sendConfirmation, setRegistrationFlag, updateRegistrations } from "@/lib/actions";
 import { isEsisa, takesPlace } from "@/lib/registrations";
 
 const statuses = ["pending", "approved", "waitlisted", "rejected"];
@@ -95,7 +95,14 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
     setMessage(null);
     startTransition(async () => {
       const result = await task();
-      setMessage(result?.error ? { error: true, text: t.error } : null);
+
+      if (result?.error) {
+        setMessage({ error: true, text: t[result.error] || t.error });
+      } else if (result?.email) {
+        setMessage({ text: t[result.success].replace("{email}", result.email) });
+      } else {
+        setMessage(null);
+      }
     });
   }
 
@@ -234,6 +241,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
                 <p className="text-xs text-graphite/70">
                   {waitRank.has(row.id) ? t.waitlistRank.replace("{n}", waitRank.get(row.id)) : t.options[row.status]} · {eventDate(row.created_at)}
                   {row[presentKey] && <> · {t.isPresent} {new Date(row[presentKey]).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" })}</>}
+                  {row.confirmation_sent_at && <> · {t.confirmationSent} {eventDate(row.confirmation_sent_at)}</>}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -257,6 +265,14 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
                     {row.paid ? `✓ ${t.paid}` : t.markPaid}
                   </button>
                 )}
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => run(() => sendConfirmation(eventId, row.id))}
+                  className={`min-h-11 px-4 py-2 font-bold ${row.confirmation_sent_at ? "border border-line" : "bg-accent text-offwhite"}`}
+                >
+                  {row.confirmation_sent_at ? t.resendConfirmation : t.sendConfirmation}
+                </button>
                 <Link href={`/submissions/registrations/${row.id}`} className="min-h-11 px-3 py-2 underline">{t.details}</Link>
               </div>
             </li>

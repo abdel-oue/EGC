@@ -4,7 +4,8 @@ import { publicClient } from "@egc/shared/supabase.js";
 import { text, validateContact, validateEventRegistration, validateForm } from "@egc/shared/validation.js";
 import fr from "@egc/shared/dictionaries/fr.json";
 import en from "@egc/shared/dictionaries/en.json";
-import { codeEmail, codeSlot, registrationCode, sendEmail } from "@/lib/email-code";
+import { sendEmail } from "@egc/shared/email.js";
+import { codeEmail, codeSlot, registrationCode } from "@/lib/email-code";
 import { siteUrl } from "@/lib/site";
 
 function result(error) {
@@ -141,9 +142,14 @@ export async function registerEvent(eventId, _previous, form) {
     return { verify: data.email, error: "codeLocked" };
   }
 
-  if (outcome === "waitlisted" && !error) {
+  if (error) {
+    return result(error);
+  }
+
+  if (outcome === "waitlisted") {
     return { ok: true, waitlisted: true };
   }
 
-  return result(error);
+  // ESISA entries are confirmed at once; others keep a pending entry until they pay the fee.
+  return outcome === "confirmed" ? { ok: true, confirmed: true } : { ok: true, payment: true };
 }

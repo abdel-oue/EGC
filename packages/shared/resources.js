@@ -26,14 +26,15 @@ export const resources = {
       ["player_count", "number", true],
       ["substitute_count", "number", true],
       ["max_registrations", "number"],
+      ["show_standings", "checkbox"],
     ],
-    defaults: { status: "draft", entry_type: "individual", player_count: 1, substitute_count: 0, location: "ESISA, Fès" },
+    defaults: { status: "draft", show_standings: true, entry_type: "individual", player_count: 1, substitute_count: 0, location: "ESISA, Fès" },
     // Admin form sections, in order; the last one is collapsed.
     groups: [
       ["groupGeneral", ["title_fr", "game", "status", "slug"]],
       ["groupWhen", ["starts_at", "second_day_at", "location"]],
       ["groupRegistration", ["registration_enabled", "allow_any_email", "max_registrations", "registration_opens_at", "registration_closes_at", "payment_deadline"]],
-      ["groupFormat", ["entry_type", "player_count", "substitute_count"]],
+      ["groupFormat", ["entry_type", "player_count", "substitute_count", "show_standings"]],
       ["groupTexts", ["description_fr", "rules_fr", "prizes"]],
       ["groupEnglish", ["title_en", "description_en", "rules_en"]],
     ],

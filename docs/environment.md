@@ -11,8 +11,8 @@ Each app reads its own env file. The old root `.env` is not loaded by `npm run d
 | `NEXT_PUBLIC_SUPABASE_URL`             |   yes   |  yes  | Same project for both apps             |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |   yes   |  yes  | Safe for browsers                      |
 | `SUPABASE_SECRET_KEY`                  | **never** | yes | Server only, used for staff invitations |
-| `RESEND_API_KEY`                       |   yes   |       | Server only, sends registration codes  |
-| `RESEND_FROM`                          |   yes   |       | e.g. `ESISA Gaming Club <noreply@esisa-gaming.club>`; domain must be verified in Resend |
+| `RESEND_API_KEY`                       |   yes   |  yes  | Server only; landing sends registration codes, admin sends "place confirmed" emails |
+| `RESEND_FROM`                          |   yes   |  yes  | e.g. `ESISA Gaming Club <noreply@esisa-gaming.club>`; domain must be verified in Resend |
 | `REGISTRATION_CODE_SECRET`             |   yes   |       | Server only; must equal the Vault secret below |
 
 ### Registration email codes
@@ -33,7 +33,7 @@ Templates: [apps/landing/.env.example](../apps/landing/.env.example) and [apps/a
 | ---------------------------- | --------------------------- | -------------------------------------------------------- |
 | Local dev                    | `apps/landing/.env.local`   | `apps/admin/.env.local`                                  |
 | Cloudflare build (`NEXT_PUBLIC_*`) | `apps/landing/.env.local` | `apps/admin/.env.local`                              |
-| Cloudflare runtime secret    | none                        | `npx wrangler secret put SUPABASE_SECRET_KEY` (from `apps/admin`) |
+| Cloudflare runtime secret    | `RESEND_API_KEY`, `RESEND_FROM`, `REGISTRATION_CODE_SECRET` (from `apps/landing`) | `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `RESEND_FROM` (from `apps/admin`) |
 
 `NEXT_PUBLIC_*` values are baked into the build, so they must be present when you build. Changing them requires a new deploy.
 

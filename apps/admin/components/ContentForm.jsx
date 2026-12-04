@@ -1,36 +1,40 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useId } from "react";
 import Link from "next/link";
 import t from "@egc/shared/admin.json";
 import { resources } from "@egc/shared/resources.js";
 import { dateTimeInput } from "@egc/shared/dates.js";
+import InfoTip from "@/components/InfoTip";
 
 function Field({ field, record, config, events, state }) {
   const [name, type, required, choices] = field;
+  const id = useId();
   const value = record[name] ?? config.defaults[name] ?? "";
   const invalid = Boolean(state.errors?.[name]);
   const help = t.help[name];
+  const tip = help && <InfoTip label={t[name]} text={help} />;
 
   if (type === "checkbox") {
     return (
-      <label className="flex items-start gap-3">
-        <input type="checkbox" name={name} defaultChecked={Boolean(value)} className="mt-1 size-5 shrink-0" />
-        <span>
-          <span className="block font-bold">{t[name]}</span>
-          {help && <span className="block text-sm text-graphite/70">{help}</span>}
-        </span>
-      </label>
+      <div className="flex items-start gap-3">
+        <input id={id} type="checkbox" name={name} defaultChecked={Boolean(value)} className="mt-1 size-5 shrink-0" />
+        <label htmlFor={id} className="font-bold">{t[name]}</label>
+        {tip}
+      </div>
     );
   }
 
   return (
-    <label className="block">
-      <span className="mb-2 block font-bold">{t[name]}</span>
+    <div>
+      <div className="mb-2 flex items-center gap-2">
+        <label htmlFor={id} className="font-bold">{t[name]}</label>
+        {tip}
+      </div>
       {type === "textarea" ? (
-        <textarea name={name} defaultValue={value} rows={6} maxLength={10000} required={required} aria-invalid={invalid} />
+        <textarea id={id} name={name} defaultValue={value} rows={6} maxLength={10000} required={required} aria-invalid={invalid} />
       ) : type === "select" || type === "event" ? (
-        <select name={name} defaultValue={String(value)} required={required} aria-invalid={invalid}>
+        <select id={id} name={name} defaultValue={String(value)} required={required} aria-invalid={invalid}>
           {!required && <option value="">—</option>}
           {type === "event" ? events.map((event) => (
             <option key={event.id} value={event.id}>{event.title_fr}</option>
@@ -40,6 +44,7 @@ function Field({ field, record, config, events, state }) {
         </select>
       ) : (
         <input
+          id={id}
           name={name}
           type={type === "slug" ? "text" : type}
           defaultValue={type === "datetime-local" ? dateTimeInput(value) : value}
@@ -50,9 +55,8 @@ function Field({ field, record, config, events, state }) {
           aria-invalid={invalid}
         />
       )}
-      {help && <span className="mt-2 block text-sm text-graphite/70">{help}</span>}
       {invalid && <span className="mt-2 block text-sm text-accent">{t.error}</span>}
-    </label>
+    </div>
   );
 }
 

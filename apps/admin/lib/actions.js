@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { resources, submissions, validateResource } from "@egc/shared/resources.js";
 import { createBracket, seedEntries, setWinner } from "@egc/shared/bracket.js";
 import { casablancaDateTime } from "@egc/shared/dates.js";
+import { confirmationEmail, sendEmails } from "@egc/shared/email.js";
+import fr from "@egc/shared/dictionaries/fr.json";
+import en from "@egc/shared/dictionaries/en.json";
 import { requireStaff } from "@/lib/auth";
 
 async function uploadImage(client, file) {
@@ -178,6 +181,64 @@ export async function setRegistrationFlag(eventId, id, flag, value) {
 
   revalidatePath(`/events/${eventId}`);
   return { success: "saved" };
+}
+
+// "Your place is confirmed": emails each registrant in their language, then approves the entries.
+// One Resend batch request, so at most 100 entries at a time.
+export async function sendConfirmations(eventId, ids) {
+  const { client } = await requireStaff();
+
+  if (!uuid.test(eventId) || !Array.isArray(ids) || !ids.length || !ids.every((id) => uuid.test(id))) {
+    return { error: "error" };
+  }
+
+  if (ids.length > 100) {
+    return { error: "tooManyEmails" };
+  }
+
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM) {
+    return { error: "emailUnavailable" };
+  }
+
+  const [{ data: event }, { data: registrations, error: readError }] = await Promise.all([
+    client.from("events").select("*").eq("id", eventId).maybeSingle(),
+    client.from("event_registrations").select("*").eq("event_id", eventId).in("id", ids),
+  ]);
+
+  if (!event || readError || !registrations.length) {
+    return { error: "error" };
+  }
+
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const sent = await sendEmails(registrations.map((registration) => {
+    const locale = registration.locale === "en" ? "en" : "fr";
+
+    return {
+      to: registration.email,
+      ...confirmationEmail({
+        event,
+        registration,
+        copy: (locale === "en" ? en : fr).content,
+        siteUrl: `${site}/${locale}`,
+        logoUrl: `${site}/brand/logo-email.png`,
+      }),
+    };
+  }));
+
+  if (!sent) {
+    return { error: "emailFailed" };
+  }
+
+  const { error } = await client.from("event_registrations")
+    .update({ status: "approved", confirmation_sent_at: new Date().toISOString() })
+    .eq("event_id", eventId).in("id", registrations.map((registration) => registration.id));
+
+  if (error) {
+    return { error: "error" };
+  }
+
+  revalidatePath(`/events/${eventId}`);
+  return { success: "confirmationDone", count: registrations.length };
 }
 
 // Fisher–Yates with the platform CSPRNG.

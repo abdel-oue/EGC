@@ -32,7 +32,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
       insert into vault.decrypted_secrets values ('registration_code_secret', 'test-secret');
     `);
 
-    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql"]) {
+    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql", "20261204000000_registration_confirmation.sql", "20261205000000_school_details.sql"]) {
       await db.exec(await readFile(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8"));
 
       if (name === "20261022000000_team_registrations.sql") {
@@ -85,7 +85,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
     const registration = {
       event_id: "10000000-0000-0000-0000-000000000001", name: "Captain", email: "captain@example.com",
       code: await code("captain@example.com", "10000000-0000-0000-0000-000000000001"), phone: "+212612345678",
-      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true,
+      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true, school: "EMSI Fès", school_tag: "emsi", age: 20,
       players: [
         { name: "Player One", handle: "Player1#EGC", rank: "gold", sub: false },
         { name: "Player Two", handle: "Player2#EGC", rank: "gold", sub: false },
@@ -97,6 +97,10 @@ test("migrations, submission functions, permissions, media visibility and audit 
     const another = { ...registration, email: "another@example.com", code: await code("another@example.com", registration.event_id) };
     await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, players: [registration.players[0], registration.players[0]] })]), { code: "22023" });
     await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, phone: "0612" })]), { code: "22023" });
+    // Students from other schools must give an age of 16 or more.
+    for (const age of [undefined, 15, "2O"]) {
+      await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, age })]), { code: "22023" });
+    }
     assert.equal((await db.query("select * from event_registrations")).rows.length, 0);
 
     // Codes: never readable by visitors, wrong guesses are counted, then the address is locked.
@@ -121,20 +125,21 @@ test("migrations, submission functions, permissions, media visibility and audit 
       await requestCode("sami@esisa.ac.ma");
     }
     await assert.rejects(requestCode("sami@esisa.ac.ma"), { code: "P0001" });
-    assert.equal(await submitRegistration(solo), null);
+    // ESISA addresses are confirmed straight away.
+    assert.equal(await submitRegistration(solo), "confirmed");
     await assert.rejects(requestCode("sami@esisa.ac.ma"), { code: "23505" });
 
     // Capacity: visitors see the taken places; a full event refuses codes and submissions.
     const places = async () => (await db.query("select registration_count(events) as taken, registration_full(events) as full from events where slug = 'fc-solo'")).rows[0];
     assert.deepEqual(await places(), { taken: 1, full: false });
     await db.exec("reset role;");
-    assert.deepEqual((await db.query("select school, paid, checked_in_at from event_registrations where email = 'sami@esisa.ac.ma'")).rows,
-      [{ school: "ESISA", paid: false, checked_in_at: null }]);
+    assert.deepEqual((await db.query("select school, status, paid, checked_in_at, confirmation_sent_at from event_registrations where email = 'sami@esisa.ac.ma'")).rows,
+      [{ school: "ESISA", status: "approved", paid: false, checked_in_at: null, confirmation_sent_at: null }]);
     await db.exec("set role anon;");
     await db.exec("reset role; update events set max_registrations = 2 where slug = 'fc-solo'; set role anon;");
     const second = { ...solo, name: "Nora Fc", email: "nora@esisa.ac.ma", code: await code("nora@esisa.ac.ma", solo.event_id) };
     await requestCode(second.email);
-    assert.equal(await submitRegistration(second), null);
+    assert.equal(await submitRegistration(second), "confirmed");
     assert.deepEqual(await places(), { taken: 2, full: true });
     const third = { ...solo, name: "Omar Fc", email: "omar@esisa.ac.ma", code: await code("omar@esisa.ac.ma", solo.event_id) };
     // Full: the next entry joins the waiting list and takes no place.
@@ -146,6 +151,8 @@ test("migrations, submission functions, permissions, media visibility and audit 
     assert.deepEqual(await places(), { taken: 1, full: false });
     await db.exec("reset role;");
     assert.equal((await db.query("select status from event_registrations where email = 'omar@esisa.ac.ma'")).rows[0].status, "waitlisted");
+    // Other schools stay pending until they pay and staff confirm them.
+    assert.deepEqual((await db.query("select status, age, school_tag from event_registrations where email = 'captain@example.com'")).rows, [{ status: "pending", age: 20, school_tag: "EMSI" }]);
     await db.exec(`
       delete from event_registrations where email in ('nora@esisa.ac.ma', 'omar@esisa.ac.ma');
       update events set max_registrations = null;

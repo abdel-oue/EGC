@@ -1,7 +1,9 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
-import { needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
+import { Fragment, startTransition, useActionState, useState } from "react";
+import { schools } from "@egc/shared/club.js";
+import { minAge, needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
+import PaymentNotice from "@/components/PaymentNotice";
 
 const autoComplete = { email: "email", name: "name", phone: "tel" };
 
@@ -29,7 +31,7 @@ function InputField({ name, label, state, labels, type = "text", minLength, maxL
   );
 }
 
-// ESISA or another school; the school's name is asked only for "other".
+// ESISA, a Fès school or another school (typed in). Players outside ESISA also give their age.
 function SchoolField({ state, labels }) {
   const [school, setSchool] = useState("");
   const invalid = Boolean(state.errors?.school);
@@ -41,13 +43,22 @@ function SchoolField({ state, labels }) {
         <select name="school" required value={school} onChange={(event) => setSchool(event.target.value)} aria-invalid={invalid}>
           <option value="" disabled>{labels.schoolChoose}</option>
           <option value="esisa">ESISA</option>
+          <optgroup label={labels.schoolFes}>
+            {schools.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
+          </optgroup>
           <option value="other">{labels.schoolOther}</option>
         </select>
         <span className="mt-2 block text-sm text-night/70">{labels.schoolHint}</span>
         {invalid && <span className="mt-2 block text-sm text-accent">{labels.invalid}</span>}
       </label>
       {school === "other" && (
-        <InputField name="school_other" label={labels.schoolName} state={state} labels={labels} minLength={2} maxLength={120} />
+        <>
+          <InputField name="school_other" label={labels.schoolName} state={state} labels={labels} minLength={2} maxLength={120} />
+          <InputField name="school_tag" label={labels.schoolTag} state={state} labels={labels} required={false} minLength={2} maxLength={8} pattern="[A-Za-z0-9]{2,8}" hint={labels.schoolTagHint} />
+        </>
+      )}
+      {school && school !== "esisa" && (
+        <InputField name="age" label={labels.age} type="number" state={state} labels={labels} min={minAge} max={99} step={1} inputMode="numeric" hint={labels.ageHint} />
       )}
     </div>
   );
@@ -87,7 +98,8 @@ function VerifyStep({ state, labels, pending, onEdit }) {
   );
 }
 
-export default function SubmissionForm({ action, locale, labels, rankLabels, event }) {
+// rulesHref: the event page's rules tab, opened in a new tab so the form keeps its values.
+export default function SubmissionForm({ action, locale, labels, rankLabels, event, rulesHref }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [editing, setEditing] = useState(false);
   const verifying = Boolean(state.verify) && !editing;
@@ -102,8 +114,17 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
     startTransition(() => formAction(form));
   }
 
+  if (state.ok && state.payment) {
+    return (
+      <div role="status">
+        <PaymentNotice labels={labels} title={labels.paymentSuccess} />
+      </div>
+    );
+  }
+
   if (state.ok) {
-    return <p role="status" className="border border-accent bg-panel p-8 font-display text-xl">{state.waitlisted ? labels.waitlisted : labels.success}</p>;
+    const message = state.waitlisted ? labels.waitlisted : state.confirmed ? labels.confirmedSuccess : labels.success;
+    return <p role="status" className="border border-accent bg-panel p-8 font-display text-xl">{message}</p>;
   }
 
   return (
@@ -163,7 +184,16 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
             })}
             <label className="flex items-start gap-3">
               <input name="rules" type="checkbox" required aria-invalid={Boolean(state.errors?.rules)} className="mt-1 size-5 shrink-0" />
-              <span>{labels.rules}</span>
+              <span>
+                {labels.rules.split("{rules}").map((part, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && (rulesHref
+                      ? <a href={rulesHref} target="_blank" rel="noopener" className="font-bold text-accent underline">{labels.rulesLink}</a>
+                      : labels.rulesLink)}
+                    {part}
+                  </Fragment>
+                ))}
+              </span>
             </label>
           </>
         ) : (

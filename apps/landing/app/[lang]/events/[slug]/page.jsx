@@ -62,6 +62,7 @@ export default async function EventPage({ params }) {
   const entries = seedEntries(participants.map((entry) => ({ ...entry, players: entry.roster || [] })));
   const names = new Map(entries.map((entry) => [entry.id, entry.team_name || entry.players[0]?.handle]));
   const seeds = new Map(entries.map((entry, index) => [entry.id, index + 1]));
+  const tags = new Map(entries.map((entry) => [entry.id, entry.school_tag]));
   const rules = ruleSections(localized(event, "rules", locale));
   const past = !(await upcomingEvents([event])).length;
   const labels = dict.content;
@@ -99,7 +100,8 @@ export default async function EventPage({ params }) {
         </div>
       ),
     },
-    {
+    // Staff can hide the seeding list (event setting show_standings).
+    event.show_standings !== false && {
       id: "standings",
       label: `${labels.tabStandings} (${entries.length})`,
       content: entries.length
@@ -114,12 +116,12 @@ export default async function EventPage({ params }) {
           <Prizes text={event.prizes || ""} labels={labels} />
           {matches.length > 0 && <HudButton href={`/${locale}/events/${slug}/bracket`}>{labels.openBoard}</HudButton>}
           {matches.length
-            ? <Bracket matches={matches} names={names} seeds={seeds} labels={labels} />
+            ? <Bracket matches={matches} names={names} tags={tags} seeds={seeds} labels={labels} />
             : <p className="border border-line bg-panel p-6">{labels.noBracket}</p>}
         </div>
       ),
     },
-  ];
+  ].filter(Boolean);
 
   if (rules.length) {
     tabs.push({

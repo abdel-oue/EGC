@@ -7,6 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- Registration: the tournament is presented as students only (ESISA or another school). The school is chosen from a list of Fès schools, or "Autre école" with its name, and players outside ESISA give their age (16 or older).
+- Brackets (event page and live board) show a short school tag next to players from other schools: the listed school's tag (ENSA, UEMF…), or the one the player typed for "Autre école".
+- Registration and confirmation email remind students that a student card is required at check-in.
+- Admin: "Confirmer + e-mail" also works on a selection (up to 100 at once, sent as one Resend batch); age appears in the list, the details and the CSV export.
+- Registration form: the rules are no longer printed above the form; the consent checkbox links to the event's "Règlement" tab (opened in a new tab so the form keeps its values).
+- Per-event "Afficher le classement sur le site" switch to hide the public "Classement" tab.
+- Admin: "i" buttons explain each counter, tool and button (dashboard, event page, registrations, event settings); the event settings help text moved behind them.
+- Registrations with an @esisa.ac.ma address are confirmed (approved) straight away. Players from other schools see that their place is only confirmed once the entry fee is paid, before the tournament or on the day, with the committee contacts (phone and WhatsApp) on the registration page and after signing up.
+- Admin: "Confirmer + e-mail" on each registration approves it and emails a "your place is confirmed" message in the registrant's language; the list shows when it was sent and offers to send it again.
 - Event registrations ask for a phone number and are confirmed in a second step with a 6-digit code emailed from noreply@esisa-gaming.club (2 wrong codes lock the address for 20 minutes).
 - Per-event "accept any email" switch; when off, only @esisa.ac.ma addresses can register.
 - Solo events (outside Valorant) only ask for name, email and phone.

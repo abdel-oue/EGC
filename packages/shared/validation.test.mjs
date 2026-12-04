@@ -29,6 +29,7 @@ function registration(event, includeSubstitute = false) {
   form.set("rules", "on");
   form.set("school", "other");
   form.set("school_other", "EMSI Fès");
+  form.set("age", "20");
   const count = event.entry_type === "individual" ? 1 : event.player_count;
 
   for (let index = 0; index < count + (includeSubstitute ? 1 : 0); index += 1) {
@@ -141,6 +142,7 @@ test("solo FC entries need only the registrant, a school email, a phone and a co
   form.set("email", "sami@gmail.com");
   form.set("school", "other");
   form.set("school_other", "ENSA Fès");
+  form.set("age", "19");
   form.set("phone", "12");
   form.set("code", "12a456");
   assert.deepEqual(validateEventRegistration(form, event, now).errors, { email: "domain", phone: "invalid", code: "invalid" });
@@ -155,11 +157,33 @@ test("school is ESISA (school address required) or another school's name", () =>
   assert.equal(validateEventRegistration(form, event, now).data.school, "EMSI Fès");
   form.set("school_other", "x");
   assert.equal(validateEventRegistration(form, event, now).errors.school_other, "invalid");
+  // A listed Fès school needs no typed name; players from other schools give their age.
+  form.set("school", "ensa");
+  assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
+  assert.equal(validateEventRegistration(form, event, now).data.school, "USMBA · ENSA Fès");
+  assert.equal(validateEventRegistration(form, event, now).data.age, 20);
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, "ENSA");
+  // Another school: the tag is the one the player typed, if any.
+  form.set("school", "other");
+  form.set("school_other", "EMSI Fès");
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, null);
+  form.set("school_tag", "emsi");
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, "EMSI");
+  form.set("school_tag", "E.M.S.I");
+  assert.equal(validateEventRegistration(form, event, now).errors.school_tag, "invalid");
+  form.delete("school_tag");
+  for (const age of ["", "12", "20.5", "abc"]) {
+    form.set("age", age);
+    assert.equal(validateEventRegistration(form, event, now).errors.age, "invalid");
+  }
+  form.set("age", "20");
   form.set("school", "esisa");
   assert.equal(validateEventRegistration(form, event, now).errors.email, "domain");
   form.set("email", "player@esisa.ac.ma");
   assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
   assert.equal(validateEventRegistration(form, event, now).data.school, "ESISA");
+  assert.equal(validateEventRegistration(form, event, now).data.age, null);
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, null);
   form.delete("school");
   assert.equal(validateEventRegistration(form, event, now).errors.school, "invalid");
 });

@@ -4,7 +4,7 @@ function roundName(round, total, playIn, labels) {
   return round === 1 && playIn ? labels.playIn : slotName(round, total, labels);
 }
 
-function Match({ match, names, seeds, labels, tone }) {
+function Match({ match, names, tags, seeds, labels, tone }) {
   return (
     <div className={`my-3 w-56 border border-l-4 ${tone}`}>
       {["team_a", "team_b"].map((slot, index) => {
@@ -21,6 +21,7 @@ function Match({ match, names, seeds, labels, tone }) {
               {team ? seeds.get(team) : "–"}
             </span>
             <span className="truncate">{team ? names.get(team) || labels.tbd : labels.tbd}</span>
+            {team && tags?.get(team) && <span className="shrink-0 border border-accent/60 px-1 text-[10px] font-bold uppercase leading-4 text-accent">{tags.get(team)}</span>}
             {won && match.score && <span className="ml-auto shrink-0 text-xs tabular-nums text-accent">{match.score}</span>}
             {lost && match.forfeit && <span className="ml-auto shrink-0 text-xs uppercase">{labels.forfeit}</span>}
           </p>
@@ -47,7 +48,8 @@ function Connector({ count }) {
 
 // Each column lists its matches grouped by the match they feed, so every group lines up with its target.
 // Round-one byes are left out; their group simply holds fewer matches.
-export default function Bracket({ matches, names, seeds, labels }) {
+// tags: short school label per entry (none for ESISA).
+export default function Bracket({ matches, names, tags, seeds, labels }) {
   const total = Math.max(...matches.map((match) => match.round));
   const third = matches.find((match) => isThirdPlace(match, matches));
   const playIn = matches.some((match) => match.round === 1 && !match.team_b);
@@ -81,6 +83,7 @@ export default function Bracket({ matches, names, seeds, labels }) {
                         key={match.id}
                         match={match}
                         names={names}
+                        tags={tags}
                         seeds={seeds}
                         labels={labels}
                         tone={round === total ? "border-accent bg-accent/15" : `border-offwhite/10 bg-graphite ${round === 1 && playIn ? "border-l-accent" : "border-l-offwhite/30"}`}
@@ -91,7 +94,7 @@ export default function Bracket({ matches, names, seeds, labels }) {
                 {round === total && third && (
                   <div className="mt-6">
                     <h3 className="font-display text-xs font-bold uppercase tracking-widest text-offwhite/70">{labels.thirdPlace}</h3>
-                    <Match match={third} names={names} seeds={seeds} labels={labels} tone="border-offwhite/10 bg-graphite border-l-offwhite/30" />
+                    <Match match={third} names={names} tags={tags} seeds={seeds} labels={labels} tone="border-offwhite/10 bg-graphite border-l-offwhite/30" />
                   </div>
                 )}
               </div>

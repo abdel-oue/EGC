@@ -85,7 +85,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
     const registration = {
       event_id: "10000000-0000-0000-0000-000000000001", name: "Captain", email: "captain@example.com",
       code: await code("captain@example.com", "10000000-0000-0000-0000-000000000001"), phone: "+212612345678",
-      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true,
+      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true, school: "EMSI Fès", age: 20,
       players: [
         { name: "Player One", handle: "Player1#EGC", rank: "gold", sub: false },
         { name: "Player Two", handle: "Player2#EGC", rank: "gold", sub: false },
@@ -97,6 +97,10 @@ test("migrations, submission functions, permissions, media visibility and audit 
     const another = { ...registration, email: "another@example.com", code: await code("another@example.com", registration.event_id) };
     await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, players: [registration.players[0], registration.players[0]] })]), { code: "22023" });
     await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, phone: "0612" })]), { code: "22023" });
+    // Students from other schools must give an age of 16 or more.
+    for (const age of [undefined, 15, "2O"]) {
+      await assert.rejects(db.query("select submit_event_registration($1::jsonb)", [JSON.stringify({ ...another, age })]), { code: "22023" });
+    }
     assert.equal((await db.query("select * from event_registrations")).rows.length, 0);
 
     // Codes: never readable by visitors, wrong guesses are counted, then the address is locked.
@@ -148,7 +152,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
     await db.exec("reset role;");
     assert.equal((await db.query("select status from event_registrations where email = 'omar@esisa.ac.ma'")).rows[0].status, "waitlisted");
     // Other schools stay pending until they pay and staff confirm them.
-    assert.equal((await db.query("select status from event_registrations where email = 'captain@example.com'")).rows[0].status, "pending");
+    assert.deepEqual((await db.query("select status, age from event_registrations where email = 'captain@example.com'")).rows, [{ status: "pending", age: 20 }]);
     await db.exec(`
       delete from event_registrations where email in ('nora@esisa.ac.ma', 'omar@esisa.ac.ma');
       update events set max_registrations = null;

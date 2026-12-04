@@ -1,4 +1,8 @@
+import { schools } from "./club.js";
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Youngest accepted age for players from other schools (must match the database check).
+export const minAge = 16;
 const riotPattern = /^[^#]{3,16}#[A-Za-z0-9]{3,5}$/;
 export const ranks = [
   "iron", "bronze", "silver", "gold", "platinum",
@@ -147,9 +151,12 @@ export function validateEventRegistration(form, event, now = Date.now()) {
     errors.phone = "invalid";
   }
 
-  // School: "esisa" or "other" + its name. School-address-only events are ESISA by definition.
-  // Choosing ESISA (free entry) requires the school address.
+  // School: "esisa", a listed Fès school, or "other" + its name. School-address-only events are
+  // ESISA by definition. Choosing ESISA (free entry) requires the school address.
+  // Students from other schools also give their age.
   const school = event.allow_any_email ? text(form, "school") : "esisa";
+  const listed = schools.find((item) => item.key === school);
+  data.age = null;
 
   if (school === "esisa") {
     data.school = "ESISA";
@@ -157,8 +164,13 @@ export function validateEventRegistration(form, event, now = Date.now()) {
     if (!errors.email && !data.email.endsWith(schoolDomain)) {
       errors.email = "domain";
     }
-  } else if (school === "other") {
-    data.school = field(errors, form, "school_other", 2, 120);
+  } else if (listed || school === "other") {
+    data.school = listed ? listed.name : field(errors, form, "school_other", 2, 120);
+    data.age = Number(text(form, "age"));
+
+    if (!Number.isInteger(data.age) || data.age < minAge || data.age > 99) {
+      errors.age = "invalid";
+    }
   } else {
     errors.school = "invalid";
   }

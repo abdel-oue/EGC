@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- Registration: the tournament is presented as students only (ESISA or another school). The school is chosen from a list of Fès schools, or "Autre école" with its name, and players outside ESISA give their age (16 or older).
+- Brackets (event page and live board) show a short school tag (ENSA, UEMF…) next to players from other schools.
+- Admin: "Confirmer + e-mail" also works on a selection (up to 100 at once, sent as one Resend batch); age appears in the list, the details and the CSV export.
 - Registration form: the rules are no longer printed above the form; the consent checkbox links to the event's "Règlement" tab (opened in a new tab so the form keeps its values).
 - Per-event "Afficher le classement sur le site" switch to hide the public "Classement" tab.
 - Admin: "i" buttons explain each counter, tool and button (dashboard, event page, registrations, event settings); the event settings help text moved behind them.

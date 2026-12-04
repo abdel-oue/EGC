@@ -4,6 +4,7 @@ import { lang } from "next/root-params";
 import { eventDate, localized } from "@egc/shared/i18n.js";
 import { registrationFull, registrationOpen } from "@egc/shared/validation.js";
 import { seedEntries } from "@egc/shared/bracket.js";
+import { schoolTag } from "@egc/shared/club.js";
 import { publicClient } from "@egc/shared/supabase.js";
 import PageHeader from "@/components/PageHeader";
 import HudButton from "@/components/HudButton";
@@ -62,6 +63,7 @@ export default async function EventPage({ params }) {
   const entries = seedEntries(participants.map((entry) => ({ ...entry, players: entry.roster || [] })));
   const names = new Map(entries.map((entry) => [entry.id, entry.team_name || entry.players[0]?.handle]));
   const seeds = new Map(entries.map((entry, index) => [entry.id, index + 1]));
+  const tags = new Map(entries.map((entry) => [entry.id, schoolTag(entry.school)]));
   const rules = ruleSections(localized(event, "rules", locale));
   const past = !(await upcomingEvents([event])).length;
   const labels = dict.content;
@@ -115,7 +117,7 @@ export default async function EventPage({ params }) {
           <Prizes text={event.prizes || ""} labels={labels} />
           {matches.length > 0 && <HudButton href={`/${locale}/events/${slug}/bracket`}>{labels.openBoard}</HudButton>}
           {matches.length
-            ? <Bracket matches={matches} names={names} seeds={seeds} labels={labels} />
+            ? <Bracket matches={matches} names={names} tags={tags} seeds={seeds} labels={labels} />
             : <p className="border border-line bg-panel p-6">{labels.noBracket}</p>}
         </div>
       ),

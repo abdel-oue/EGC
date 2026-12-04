@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { lang } from "next/root-params";
 import { localized } from "@egc/shared/i18n.js";
 import { roundName, seedEntries } from "@egc/shared/bracket.js";
+import { schoolTag } from "@egc/shared/club.js";
 import BracketBoard from "@/components/BracketBoard";
 import LiveBoard from "@/components/LiveBoard";
 import { getContent, getEventResults, renderedAt } from "@/lib/content";
@@ -45,6 +46,7 @@ export default async function BracketPage({ params, searchParams }) {
   const entries = seedEntries(participants.map((entry) => ({ ...entry, players: entry.roster || [] })));
   const names = new Map(entries.map((entry) => [entry.id, entry.team_name || entry.players[0]?.handle]));
   const seeds = new Map(entries.map((entry, index) => [entry.id, index + 1]));
+  const tags = new Map(entries.map((entry) => [entry.id, schoolTag(entry.school)]));
   const labels = dict.content;
   const total = matches.length ? Math.max(...matches.map((match) => match.round)) : 0;
   const from = Math.min(Math.max(1, Number.parseInt(requested, 10) || 1), Math.max(1, total));
@@ -70,7 +72,7 @@ export default async function BracketPage({ params, searchParams }) {
       <Link href={`/${locale}/events/${slug}`} className="mb-4 inline-block underline">{labels.back}</Link>
       <LiveBoard title={localized(event, "title", locale)} updated={renderedAt(locale)} labels={labels} toolbar={toolbar}>
         {matches.length
-          ? <BracketBoard matches={matches} names={names} seeds={seeds} labels={labels} from={from} />
+          ? <BracketBoard matches={matches} names={names} tags={tags} seeds={seeds} labels={labels} from={from} />
           : <p className="p-6">{labels.noBracket}</p>}
       </LiveBoard>
     </main>

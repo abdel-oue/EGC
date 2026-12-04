@@ -80,6 +80,24 @@ export function confirmationEmail({ event, registration, copy, siteUrl, logoUrl 
   };
 }
 
+// Up to 100 emails in one Resend request (one Worker subrequest however many are confirmed at once).
+export async function sendEmails(emails) {
+  const response = await fetch("https://api.resend.com/emails/batch", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(emails.map(({ to, subject, text, html }) => ({ from: process.env.RESEND_FROM, to: [to], subject, text, html }))),
+  });
+
+  if (!response.ok) {
+    console.error("Resend batch failed", response.status, await response.text());
+  }
+
+  return response.ok;
+}
+
 export async function sendEmail({ to, subject, text, html }) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

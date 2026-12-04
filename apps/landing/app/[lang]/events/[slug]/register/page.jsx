@@ -53,7 +53,8 @@ export default async function RegistrationPage({ params }) {
         )}
         {registrationOpen(event) && event.allow_any_email && (
           <section className="space-y-4">
-            <p className="font-bold">{dict.content.esisaFree}</p>
+            <p className="font-bold">{dict.content.studentsOnly}</p>
+            <p>{dict.content.esisaFree}</p>
             <PaymentNotice labels={dict.content} />
           </section>
         )}

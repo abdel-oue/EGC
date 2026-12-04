@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, startTransition, useActionState, useState } from "react";
-import { needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
+import { schools } from "@egc/shared/club.js";
+import { minAge, needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
 import PaymentNotice from "@/components/PaymentNotice";
 
 const autoComplete = { email: "email", name: "name", phone: "tel" };
@@ -30,7 +31,7 @@ function InputField({ name, label, state, labels, type = "text", minLength, maxL
   );
 }
 
-// ESISA or another school; the school's name is asked only for "other".
+// ESISA, a Fès school or another school (typed in). Players outside ESISA also give their age.
 function SchoolField({ state, labels }) {
   const [school, setSchool] = useState("");
   const invalid = Boolean(state.errors?.school);
@@ -42,6 +43,9 @@ function SchoolField({ state, labels }) {
         <select name="school" required value={school} onChange={(event) => setSchool(event.target.value)} aria-invalid={invalid}>
           <option value="" disabled>{labels.schoolChoose}</option>
           <option value="esisa">ESISA</option>
+          <optgroup label={labels.schoolFes}>
+            {schools.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
+          </optgroup>
           <option value="other">{labels.schoolOther}</option>
         </select>
         <span className="mt-2 block text-sm text-night/70">{labels.schoolHint}</span>
@@ -49,6 +53,9 @@ function SchoolField({ state, labels }) {
       </label>
       {school === "other" && (
         <InputField name="school_other" label={labels.schoolName} state={state} labels={labels} minLength={2} maxLength={120} />
+      )}
+      {school && school !== "esisa" && (
+        <InputField name="age" label={labels.age} type="number" state={state} labels={labels} min={minAge} max={99} step={1} inputMode="numeric" hint={labels.ageHint} />
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import t from "@egc/shared/admin.json";
 import { eventDate } from "@egc/shared/i18n.js";
-import { sendConfirmation, setRegistrationFlag, updateRegistrations } from "@/lib/actions";
+import { sendConfirmations, setRegistrationFlag, updateRegistrations } from "@/lib/actions";
 import { isEsisa, takesPlace } from "@/lib/registrations";
 import InfoTip from "@/components/InfoTip";
 
@@ -26,9 +26,9 @@ function csvCell(value) {
 }
 
 function downloadCsv(rows, filename, presentKey) {
-  const header = [t.name, t.email, t.phone, t.school, t.status, t.payment, t.presence, t.created_at, t.team_name, t.players];
+  const header = [t.name, t.email, t.phone, t.school, t.age, t.status, t.payment, t.presence, t.created_at, t.team_name, t.players];
   const lines = rows.map((row) => [
-    row.name, row.email, row.phone, schoolLabel(row), t.options[row.status],
+    row.name, row.email, row.phone, schoolLabel(row), row.age, t.options[row.status],
     isEsisa(row) ? t.freeEntry : row.paid ? t.paid : t.notPaid,
     row[presentKey] ? t.isPresent : t.isAbsent,
     eventDate(row.created_at), row.team_name,
@@ -99,18 +99,19 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
 
       if (result?.error) {
         setMessage({ error: true, text: t[result.error] || t.error });
-      } else if (result?.email) {
-        setMessage({ text: t[result.success].replace("{email}", result.email) });
+      } else if (result?.count) {
+        setMessage({ text: t[result.success].replace("{n}", result.count) });
       } else {
         setMessage(null);
       }
     });
   }
 
+  // status, or "confirm" to approve and send the confirmation email.
   function bulk(status) {
     const ids = picked.map((row) => row.id);
     run(async () => {
-      const result = await updateRegistrations(eventId, ids, status);
+      const result = status === "confirm" ? await sendConfirmations(eventId, ids) : await updateRegistrations(eventId, ids, status);
 
       if (!result.error) {
         setSelected(new Set());
@@ -217,6 +218,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
         <InfoTip label={t.selectAll} text={t.info.bulk} />
         {picked.length > 0 && (
           <>
+            <button type="button" disabled={pending} onClick={() => bulk("confirm")} className="bg-night px-4 py-2 font-bold text-offwhite">{t.sendConfirmation}</button>
             <button type="button" disabled={pending} onClick={() => bulk("approved")} className="bg-accent px-4 py-2 font-bold text-offwhite">{t.approve}</button>
             <button type="button" disabled={pending} onClick={() => bulk("rejected")} className="border border-line px-4 py-2">{t.reject}</button>
             <button type="button" disabled={pending} onClick={() => bulk("pending")} className="border border-line px-4 py-2">{t.setPending}</button>
@@ -245,6 +247,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
                   {late(row) && <span className="ml-2 inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-offwhite">{t.late}</span>}
                 </p>
                 {row.team_name && <p className="text-sm">{row.name}</p>}
+                {row.age && <p className="text-sm">{t.age} : {row.age}</p>}
                 <p className="break-all text-sm">
                   {row.email}{row.phone && <> · <a href={`tel:${row.phone}`} className="underline">{row.phone}</a></>}
                 </p>
@@ -278,7 +281,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => run(() => sendConfirmation(eventId, row.id))}
+                  onClick={() => run(() => sendConfirmations(eventId, [row.id]))}
                   className={`min-h-11 px-4 py-2 font-bold ${row.confirmation_sent_at ? "border border-line" : "bg-accent text-offwhite"}`}
                 >
                   {row.confirmation_sent_at ? t.resendConfirmation : t.sendConfirmation}

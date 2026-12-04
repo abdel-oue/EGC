@@ -1,6 +1,6 @@
 import { isThirdPlace, roundName } from "@egc/shared/bracket.js";
 
-function Slot({ team, match, names, seeds, labels }) {
+function Slot({ team, match, names, tags, seeds, labels }) {
   const won = team && match.winner === team;
   const lost = team && match.winner && !won;
 
@@ -10,6 +10,7 @@ function Slot({ team, match, names, seeds, labels }) {
         {team ? seeds.get(team) : "–"}
       </span>
       <span className="truncate">{team ? names.get(team) || labels.tbd : labels.tbd}</span>
+      {team && tags?.get(team) && <span className="shrink-0 border border-accent/60 px-0.5 text-[9px] font-bold uppercase leading-3 text-accent">{tags.get(team)}</span>}
       {won && match.score && <span className="ml-auto shrink-0 tabular-nums text-accent">{match.score}</span>}
       {lost && match.forfeit && <span className="ml-auto shrink-0 uppercase">{labels.forfeit}</span>}
     </p>
@@ -45,12 +46,12 @@ function Column({ title, matches, tone, ...props }) {
 // Two-sided bracket: the top half of the draw comes from the left, the bottom half from the right,
 // and they meet at the final in the centre (with the match for 3rd place below it).
 // `from` hides the rounds before it (e.g. start at the 16es on the second day).
-export default function BracketBoard({ matches, names, seeds, labels, from = 1 }) {
+export default function BracketBoard({ matches, names, tags, seeds, labels, from = 1 }) {
   const total = Math.max(...matches.map((match) => match.round));
   const third = matches.find((match) => isThirdPlace(match, matches));
   const final = matches.find((match) => match.round === total && match.position === 0);
   const playIn = matches.some((match) => match.round === 1 && !match.team_b);
-  const props = { names, seeds, labels };
+  const props = { names, tags, seeds, labels };
   const side = (round, left) => matches
     .filter((match) => match.round === round && match !== third &&
       (match.position < 2 ** (total - round - 1)) === left)

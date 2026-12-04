@@ -29,6 +29,7 @@ function registration(event, includeSubstitute = false) {
   form.set("rules", "on");
   form.set("school", "other");
   form.set("school_other", "EMSI Fès");
+  form.set("age", "20");
   const count = event.entry_type === "individual" ? 1 : event.player_count;
 
   for (let index = 0; index < count + (includeSubstitute ? 1 : 0); index += 1) {
@@ -141,6 +142,7 @@ test("solo FC entries need only the registrant, a school email, a phone and a co
   form.set("email", "sami@gmail.com");
   form.set("school", "other");
   form.set("school_other", "ENSA Fès");
+  form.set("age", "19");
   form.set("phone", "12");
   form.set("code", "12a456");
   assert.deepEqual(validateEventRegistration(form, event, now).errors, { email: "domain", phone: "invalid", code: "invalid" });
@@ -155,11 +157,22 @@ test("school is ESISA (school address required) or another school's name", () =>
   assert.equal(validateEventRegistration(form, event, now).data.school, "EMSI Fès");
   form.set("school_other", "x");
   assert.equal(validateEventRegistration(form, event, now).errors.school_other, "invalid");
+  // A listed Fès school needs no typed name; players from other schools give their age.
+  form.set("school", "ensa");
+  assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
+  assert.equal(validateEventRegistration(form, event, now).data.school, "USMBA · ENSA Fès");
+  assert.equal(validateEventRegistration(form, event, now).data.age, 20);
+  for (const age of ["", "12", "20.5", "abc"]) {
+    form.set("age", age);
+    assert.equal(validateEventRegistration(form, event, now).errors.age, "invalid");
+  }
+  form.set("age", "20");
   form.set("school", "esisa");
   assert.equal(validateEventRegistration(form, event, now).errors.email, "domain");
   form.set("email", "player@esisa.ac.ma");
   assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
   assert.equal(validateEventRegistration(form, event, now).data.school, "ESISA");
+  assert.equal(validateEventRegistration(form, event, now).data.age, null);
   form.delete("school");
   assert.equal(validateEventRegistration(form, event, now).errors.school, "invalid");
 });
@@ -211,4 +224,13 @@ test("staff event validation rejects invalid formats and inconsistent registrati
   assert.deepEqual(validateResource("events", { ...event, max_registrations: 64 }), {});
   assert.equal(validateResource("events", { ...event, max_registrations: 1 }).max_registrations, "invalid");
   assert.equal(validateResource("events", { ...event, registration_closes_at: "2026-11-01T00:00:00Z" }).registration_closes_at, "invalid");
+});
+
+test("bracket tags: none for ESISA, the listed tag, or the first word of another school", async () => {
+  const { schoolTag } = await import("./club.js");
+  assert.equal(schoolTag("ESISA"), null);
+  assert.equal(schoolTag(null), null);
+  assert.equal(schoolTag("USMBA · ENSA Fès"), "ENSA");
+  assert.equal(schoolTag("emsi Fès"), "EMSI");
+  assert.equal(schoolTag("  Supinfo"), "SUPINF");
 });

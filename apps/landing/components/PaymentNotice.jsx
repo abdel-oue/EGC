@@ -1,10 +1,12 @@
 import { paymentContacts } from "@egc/shared/club.js";
 
 // Players outside ESISA: the place is only confirmed once the entry fee is paid.
-export default function PaymentNotice({ labels, title = labels.paymentTitle }) {
+// fee: the event's entry fee in MAD, if staff set one.
+export default function PaymentNotice({ labels, fee, title = labels.paymentTitle }) {
   return (
     <div className="space-y-3 border border-accent bg-panel p-5">
       <p className="font-display text-lg font-bold uppercase">{title}</p>
+      {fee ? <p className="font-bold">{labels.entryFee} : {labels.feeAmount.replace("{fee}", fee)}</p> : null}
       <p>{labels.paymentNotice}</p>
       <ul className="space-y-2">
         {paymentContacts.map((contact) => (

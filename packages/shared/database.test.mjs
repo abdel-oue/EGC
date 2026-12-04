@@ -32,7 +32,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
       insert into vault.decrypted_secrets values ('registration_code_secret', 'test-secret');
     `);
 
-    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql", "20261204000000_registration_confirmation.sql", "20261205000000_school_details.sql"]) {
+    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql", "20261204000000_registration_confirmation.sql", "20261205000000_school_details.sql", "20261206000000_entry_fee.sql"]) {
       await db.exec(await readFile(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8"));
 
       if (name === "20261022000000_team_registrations.sql") {

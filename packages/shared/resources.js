@@ -26,6 +26,7 @@ export const resources = {
       ["player_count", "number", true],
       ["substitute_count", "number", true],
       ["max_registrations", "number"],
+      ["entry_fee", "number"],
       ["show_standings", "checkbox"],
     ],
     defaults: { status: "draft", show_standings: true, entry_type: "individual", player_count: 1, substitute_count: 0, location: "ESISA, Fès" },
@@ -33,7 +34,7 @@ export const resources = {
     groups: [
       ["groupGeneral", ["title_fr", "game", "status", "slug"]],
       ["groupWhen", ["starts_at", "second_day_at", "location"]],
-      ["groupRegistration", ["registration_enabled", "allow_any_email", "max_registrations", "registration_opens_at", "registration_closes_at", "payment_deadline"]],
+      ["groupRegistration", ["registration_enabled", "allow_any_email", "entry_fee", "max_registrations", "registration_opens_at", "registration_closes_at", "payment_deadline"]],
       ["groupFormat", ["entry_type", "player_count", "substitute_count", "show_standings"]],
       ["groupTexts", ["description_fr", "rules_fr", "prizes"]],
       ["groupEnglish", ["title_en", "description_en", "rules_en"]],
@@ -142,6 +143,10 @@ export function validateResource(resource, data) {
       data.substitute_count < 0 || data.substitute_count > 5 ||
       (data.entry_type === "individual" && data.player_count !== 1)) {
       errors.player_count = "invalid";
+    }
+
+    if (data.entry_fee != null && data.entry_fee < 0) {
+      errors.entry_fee = "invalid";
     }
 
     if (data.max_registrations != null && (data.max_registrations < 2 || data.max_registrations > 1024)) {

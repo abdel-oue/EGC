@@ -6,6 +6,7 @@ import t from "@egc/shared/admin.json";
 import { eventDate } from "@egc/shared/i18n.js";
 import { sendConfirmation, setRegistrationFlag, updateRegistrations } from "@/lib/actions";
 import { isEsisa, takesPlace } from "@/lib/registrations";
+import InfoTip from "@/components/InfoTip";
 
 const statuses = ["pending", "approved", "waitlisted", "rejected"];
 
@@ -81,14 +82,14 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
   const picked = visible.filter((row) => selected.has(row.id));
   const active = rows.filter(takesPlace);
   const summary = [
-    [t.total, active.length],
-    [t.options.approved, rows.filter((row) => row.status === "approved").length],
-    [t.toReview, rows.filter((row) => row.status === "pending").length],
-    [t.waitlist, rows.filter((row) => row.status === "waitlisted").length],
-    [t.esisa, active.filter(isEsisa).length],
-    [t.external, active.filter((row) => !isEsisa(row)).length],
-    [t.unpaid, active.filter((row) => !isEsisa(row) && !row.paid).length],
-    [t.present, active.filter((row) => row[presentKey]).length],
+    [t.total, active.length, "total"],
+    [t.options.approved, rows.filter((row) => row.status === "approved").length, "approved"],
+    [t.toReview, rows.filter((row) => row.status === "pending").length, "toReview"],
+    [t.waitlist, rows.filter((row) => row.status === "waitlisted").length, "waitlist"],
+    [t.esisa, active.filter(isEsisa).length, "esisa"],
+    [t.external, active.filter((row) => !isEsisa(row)).length, "external"],
+    [t.unpaid, active.filter((row) => !isEsisa(row) && !row.paid).length, "unpaid"],
+    [t.present, active.filter((row) => row[presentKey]).length, "present"],
   ];
 
   function run(task) {
@@ -167,9 +168,12 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
         </div>
       )}
       <dl className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-        {summary.map(([label, value]) => (
+        {summary.map(([label, value, info]) => (
           <div key={label} className="border border-line bg-panel p-3">
-            <dt className="text-xs text-graphite/70">{label}</dt>
+            <dt className="flex items-start justify-between gap-1 text-xs text-graphite/70">
+              {label}
+              <InfoTip label={label} text={t.info[info]} />
+            </dt>
             <dd className="font-display text-2xl font-bold">{value}</dd>
           </div>
         ))}
@@ -194,6 +198,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
         <button type="button" onClick={() => downloadCsv(visible, `inscriptions-${slug}.csv`, presentKey)} className="border border-line px-4 py-2">{t.exportCsv}</button>
         <button type="button" onClick={() => copy("email")} className="border border-line px-4 py-2">{t.copyEmails}</button>
         <button type="button" onClick={() => copy("phone")} className="border border-line px-4 py-2">{t.copyPhones}</button>
+        <InfoTip label={t.exportCsv} text={t.info.tools} />
         <span className="text-sm text-graphite/70">{visible.length} / {rows.length}</span>
       </div>
 
@@ -209,6 +214,7 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
           />
           <span>{picked.length ? t.selected.replace("{n}", picked.length) : t.selectAll}</span>
         </label>
+        <InfoTip label={t.selectAll} text={t.info.bulk} />
         {picked.length > 0 && (
           <>
             <button type="button" disabled={pending} onClick={() => bulk("approved")} className="bg-accent px-4 py-2 font-bold text-offwhite">{t.approve}</button>
@@ -218,6 +224,10 @@ export default function RegistrationsPanel({ eventId, slug, rows: allRows, days 
         )}
       </div>
 
+      <div className="flex items-center gap-2 text-sm font-bold">
+        {t.rowActions}
+        <InfoTip label={t.rowActions} text={t.info.rowActions} />
+      </div>
       {!visible.length && <p>{t.empty}</p>}
       <ul className="divide-y divide-line border border-line">
         {visible.map((row) => {

@@ -8,6 +8,7 @@ import { deadlinePassed, eliminated, eventStats } from "@/lib/registrations";
 import ActionForm from "@/components/ActionForm";
 import BracketPanel, { entryName } from "@/components/BracketPanel";
 import ContentForm from "@/components/ContentForm";
+import InfoTip from "@/components/InfoTip";
 import RegistrationsPanel from "@/components/RegistrationsPanel";
 
 const tabs = [
@@ -91,27 +92,31 @@ export default async function EventHub({ params, searchParams }) {
           {eventDate(event.starts_at)}{event.second_day_at && ` + ${eventDate(event.second_day_at)}`} · {t.options[event.status]} · {event.location}
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold uppercase">{event.title_fr}</h1>
-        <p className="mt-2">
+        <p className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-2">
           {t.places} : <b>{stats.taken} / {event.max_registrations || t.unlimited}</b>
+          <InfoTip label={t.places} text={t.info.places} />
           {stats.waitlist > 0 && <> · {t.waitlist} : <b>{stats.waitlist}</b></>}
           {event.status === "published" && (
             <> · <a href={`${site}/fr/events/${event.slug}`} target="_blank" rel="noopener" className="underline">{t.viewOnSite} ↗</a></>
           )}
         </p>
       </header>
-      <nav aria-label={event.title_fr} className="mb-8 flex gap-1 overflow-x-auto border-b border-line">
-        {tabs.map(([key, label]) => (
-          <Link
-            key={key}
-            href={`/events/${id}?tab=${key}`}
-            aria-current={tab === key ? "page" : undefined}
-            className={`whitespace-nowrap px-4 py-3 font-bold ${tab === key ? "border-b-2 border-accent text-accent" : "text-graphite/70"}`}
-          >
-            {t[label]}
-            {key === "registrations" && ` (${rows?.length || 0})`}
-          </Link>
-        ))}
-      </nav>
+      <div className="mb-8 flex items-center gap-2 border-b border-line">
+        <nav aria-label={event.title_fr} className="flex min-w-0 gap-1 overflow-x-auto">
+          {tabs.map(([key, label]) => (
+            <Link
+              key={key}
+              href={`/events/${id}?tab=${key}`}
+              aria-current={tab === key ? "page" : undefined}
+              className={`whitespace-nowrap px-4 py-3 font-bold ${tab === key ? "border-b-2 border-accent text-accent" : "text-graphite/70"}`}
+            >
+              {t[label]}
+              {key === "registrations" && ` (${rows?.length || 0})`}
+            </Link>
+          ))}
+        </nav>
+        <InfoTip label={event.title_fr} text={t.info.tabs} />
+      </div>
       {tab === "registrations" && (
         <RegistrationsPanel
           eventId={id}

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { Fragment, startTransition, useActionState, useState } from "react";
 import { needsRoster, ranks, schoolDomain } from "@egc/shared/validation.js";
 import PaymentNotice from "@/components/PaymentNotice";
 
@@ -88,7 +88,8 @@ function VerifyStep({ state, labels, pending, onEdit }) {
   );
 }
 
-export default function SubmissionForm({ action, locale, labels, rankLabels, event }) {
+// rulesHref: the event page's rules tab, opened in a new tab so the form keeps its values.
+export default function SubmissionForm({ action, locale, labels, rankLabels, event, rulesHref }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [editing, setEditing] = useState(false);
   const verifying = Boolean(state.verify) && !editing;
@@ -173,7 +174,16 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
             })}
             <label className="flex items-start gap-3">
               <input name="rules" type="checkbox" required aria-invalid={Boolean(state.errors?.rules)} className="mt-1 size-5 shrink-0" />
-              <span>{labels.rules}</span>
+              <span>
+                {labels.rules.split("{rules}").map((part, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && (rulesHref
+                      ? <a href={rulesHref} target="_blank" rel="noopener" className="font-bold text-accent underline">{labels.rulesLink}</a>
+                      : labels.rulesLink)}
+                    {part}
+                  </Fragment>
+                ))}
+              </span>
             </label>
           </>
         ) : (

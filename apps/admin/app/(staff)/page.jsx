@@ -3,6 +3,7 @@ import t from "@egc/shared/admin.json";
 import { eventDate } from "@egc/shared/i18n.js";
 import { requireStaff } from "@/lib/auth";
 import { eventStats, upcomingSince } from "@/lib/registrations";
+import InfoTip from "@/components/InfoTip";
 
 function Stat({ value, label, highlight }) {
   return (
@@ -37,7 +38,10 @@ export default async function Dashboard() {
       <h1 className="mb-8 font-display text-3xl font-bold uppercase sm:text-4xl">{t.dashboard}</h1>
       <section aria-labelledby="upcoming" className="mb-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <h2 id="upcoming" className="font-display text-xl font-bold uppercase">{t.upcomingEvents}</h2>
+          <div className="flex items-center gap-2">
+            <h2 id="upcoming" className="font-display text-xl font-bold uppercase">{t.upcomingEvents}</h2>
+            <InfoTip label={t.upcomingEvents} text={t.info.dashboardEvents} />
+          </div>
           <Link href="/events/new" className="bg-accent px-5 py-2 font-bold text-offwhite">{t.newEvent}</Link>
         </div>
         {error && <p role="alert">{t.unavailable}</p>}
@@ -64,7 +68,10 @@ export default async function Dashboard() {
         </div>
       </section>
       <section aria-labelledby="todo">
-        <h2 id="todo" className="mb-5 font-display text-xl font-bold uppercase">{t.todo}</h2>
+        <div className="mb-5 flex items-center gap-2">
+          <h2 id="todo" className="font-display text-xl font-bold uppercase">{t.todo}</h2>
+          <InfoTip label={t.todo} text={t.info.todo} />
+        </div>
         <div className="grid gap-5 sm:grid-cols-3">
           {todo.map(([result, label, href]) => (
             <Link key={label} href={href} className="border border-line bg-panel p-6">

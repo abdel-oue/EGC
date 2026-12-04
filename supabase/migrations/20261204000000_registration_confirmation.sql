@@ -4,6 +4,9 @@
 
 alter table public.event_registrations add column confirmation_sent_at timestamptz;
 
+-- Staff choose whether the public event page shows the "Classement" (seeding) tab.
+alter table public.events add column show_standings boolean not null default true;
+
 -- Returns 'confirmed' for an approved ESISA entry, null for a pending entry (fee to pay),
 -- 'waitlisted' when the event is full, 'code' for a wrong code, 'locked' after 2 wrong codes in 20 minutes.
 create or replace function public.submit_event_registration(payload jsonb)

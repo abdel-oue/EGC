@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- Registration form: the rules are no longer printed above the form; the consent checkbox links to the event's "Règlement" tab (opened in a new tab so the form keeps its values).
+- Per-event "Afficher le classement sur le site" switch to hide the public "Classement" tab.
+- Admin: "i" buttons explain each counter, tool and button (dashboard, event page, registrations, event settings); the event settings help text moved behind them.
 - Registrations with an @esisa.ac.ma address are confirmed (approved) straight away. Players from other schools see that their place is only confirmed once the entry fee is paid, before the tournament or on the day, with the committee contacts (phone and WhatsApp) on the registration page and after signing up.
 - Admin: "Confirmer + e-mail" on each registration approves it and emails a "your place is confirmed" message in the registrant's language; the list shows when it was sent and offers to send it again.
 - Event registrations ask for a phone number and are confirmed in a second step with a 6-digit code emailed from noreply@esisa-gaming.club (2 wrong codes lock the address for 20 minutes).

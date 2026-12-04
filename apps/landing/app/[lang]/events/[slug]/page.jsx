@@ -99,7 +99,8 @@ export default async function EventPage({ params }) {
         </div>
       ),
     },
-    {
+    // Staff can hide the seeding list (event setting show_standings).
+    event.show_standings !== false && {
       id: "standings",
       label: `${labels.tabStandings} (${entries.length})`,
       content: entries.length
@@ -119,7 +120,7 @@ export default async function EventPage({ params }) {
         </div>
       ),
     },
-  ];
+  ].filter(Boolean);
 
   if (rules.length) {
     tabs.push({

@@ -162,6 +162,16 @@ test("school is ESISA (school address required) or another school's name", () =>
   assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
   assert.equal(validateEventRegistration(form, event, now).data.school, "USMBA · ENSA Fès");
   assert.equal(validateEventRegistration(form, event, now).data.age, 20);
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, "ENSA");
+  // Another school: the tag is the one the player typed, if any.
+  form.set("school", "other");
+  form.set("school_other", "EMSI Fès");
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, null);
+  form.set("school_tag", "emsi");
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, "EMSI");
+  form.set("school_tag", "E.M.S.I");
+  assert.equal(validateEventRegistration(form, event, now).errors.school_tag, "invalid");
+  form.delete("school_tag");
   for (const age of ["", "12", "20.5", "abc"]) {
     form.set("age", age);
     assert.equal(validateEventRegistration(form, event, now).errors.age, "invalid");
@@ -173,6 +183,7 @@ test("school is ESISA (school address required) or another school's name", () =>
   assert.deepEqual(validateEventRegistration(form, event, now).errors, {});
   assert.equal(validateEventRegistration(form, event, now).data.school, "ESISA");
   assert.equal(validateEventRegistration(form, event, now).data.age, null);
+  assert.equal(validateEventRegistration(form, event, now).data.school_tag, null);
   form.delete("school");
   assert.equal(validateEventRegistration(form, event, now).errors.school, "invalid");
 });
@@ -224,13 +235,4 @@ test("staff event validation rejects invalid formats and inconsistent registrati
   assert.deepEqual(validateResource("events", { ...event, max_registrations: 64 }), {});
   assert.equal(validateResource("events", { ...event, max_registrations: 1 }).max_registrations, "invalid");
   assert.equal(validateResource("events", { ...event, registration_closes_at: "2026-11-01T00:00:00Z" }).registration_closes_at, "invalid");
-});
-
-test("bracket tags: none for ESISA, the listed tag, or the first word of another school", async () => {
-  const { schoolTag } = await import("./club.js");
-  assert.equal(schoolTag("ESISA"), null);
-  assert.equal(schoolTag(null), null);
-  assert.equal(schoolTag("USMBA · ENSA Fès"), "ENSA");
-  assert.equal(schoolTag("emsi Fès"), "EMSI");
-  assert.equal(schoolTag("  Supinfo"), "SUPINF");
 });

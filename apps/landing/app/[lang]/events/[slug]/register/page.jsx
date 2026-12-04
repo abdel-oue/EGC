@@ -51,6 +51,9 @@ export default async function RegistrationPage({ params }) {
         {registrationOpen(event) && registrationFull(event) && (
           <p role="status" className="border border-accent bg-panel p-5 font-bold">{dict.content.fullNotice}</p>
         )}
+        {registrationOpen(event) && (
+          <p className="border-l-4 border-accent pl-4 font-bold">{dict.content.studentCard}</p>
+        )}
         {registrationOpen(event) && event.allow_any_email && (
           <section className="space-y-4">
             <p className="font-bold">{dict.content.studentsOnly}</p>

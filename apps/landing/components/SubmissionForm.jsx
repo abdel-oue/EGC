@@ -52,7 +52,10 @@ function SchoolField({ state, labels }) {
         {invalid && <span className="mt-2 block text-sm text-accent">{labels.invalid}</span>}
       </label>
       {school === "other" && (
-        <InputField name="school_other" label={labels.schoolName} state={state} labels={labels} minLength={2} maxLength={120} />
+        <>
+          <InputField name="school_other" label={labels.schoolName} state={state} labels={labels} minLength={2} maxLength={120} />
+          <InputField name="school_tag" label={labels.schoolTag} state={state} labels={labels} required={false} minLength={2} maxLength={8} pattern="[A-Za-z0-9]{2,8}" hint={labels.schoolTagHint} />
+        </>
       )}
       {school && school !== "esisa" && (
         <InputField name="age" label={labels.age} type="number" state={state} labels={labels} min={minAge} max={99} step={1} inputMode="numeric" hint={labels.ageHint} />

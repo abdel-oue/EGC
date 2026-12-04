@@ -151,12 +151,13 @@ export function validateEventRegistration(form, event, now = Date.now()) {
     errors.phone = "invalid";
   }
 
-  // School: "esisa", a listed Fès school, or "other" + its name. School-address-only events are
-  // ESISA by definition. Choosing ESISA (free entry) requires the school address.
-  // Students from other schools also give their age.
+  // School: "esisa", a listed Fès school, or "other" + its name and an optional tag. School-address-only
+  // events are ESISA by definition. Choosing ESISA (free entry) requires the school address.
+  // Students from other schools also give their age. school_tag is shown next to them in brackets.
   const school = event.allow_any_email ? text(form, "school") : "esisa";
   const listed = schools.find((item) => item.key === school);
   data.age = null;
+  data.school_tag = null;
 
   if (school === "esisa") {
     data.school = "ESISA";
@@ -166,6 +167,11 @@ export function validateEventRegistration(form, event, now = Date.now()) {
     }
   } else if (listed || school === "other") {
     data.school = listed ? listed.name : field(errors, form, "school_other", 2, 120);
+    data.school_tag = listed ? listed.tag : text(form, "school_tag").toUpperCase() || null;
+
+    if (data.school_tag && !/^[A-Z0-9]{2,8}$/.test(data.school_tag)) {
+      errors.school_tag = "invalid";
+    }
     data.age = Number(text(form, "age"));
 
     if (!Number.isInteger(data.age) || data.age < minAge || data.age > 99) {

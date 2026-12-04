@@ -4,12 +4,6 @@
 
 alter table public.event_registrations add column confirmation_sent_at timestamptz;
 
--- Students from other schools give their age (16 or older, as minAge in packages/shared/validation.js).
-alter table public.event_registrations add column age smallint check (age between 16 and 99);
-
--- Staff choose whether the public event page shows the "Classement" (seeding) tab.
-alter table public.events add column show_standings boolean not null default true;
-
 -- Returns 'confirmed' for an approved ESISA entry, null for a pending entry (fee to pay),
 -- 'waitlisted' when the event is full, 'code' for a wrong code, 'locked' after 2 wrong codes in 20 minutes.
 create or replace function public.submit_event_registration(payload jsonb)
@@ -51,10 +45,6 @@ begin
     (target.entry_type = 'team' and coalesce(char_length(trim(payload->>'discord')), 0) not between 2 and 80) then
     raise exception 'Invalid registration' using errcode = '22023';
   end if;
-  if address not like '%@esisa.ac.ma' and
-    (coalesce(payload->>'age', '') !~ '^[0-9]{1,2}$' or (payload->>'age')::integer < 16) then
-    raise exception 'Invalid age' using errcode = '22023';
-  end if;
 
   -- Solo events outside Valorant only need the registrant: their name is their entry.
   if target.entry_type = 'individual' and target.game is distinct from 'valorant' then
@@ -94,9 +84,8 @@ begin
   -- The event row is locked above, so concurrent submissions cannot both take the last place.
   is_full := registration_full(target);
 
-  insert into event_registrations (event_id, name, email, phone, school, age, discord, team_name, players, rules_accepted, locale, status)
+  insert into event_registrations (event_id, name, email, phone, school, discord, team_name, players, rules_accepted, locale, status)
   values (target.id, trim(payload->>'name'), address, payload->>'phone', nullif(trim(payload->>'school'), ''),
-    case when address like '%@esisa.ac.ma' then null else (payload->>'age')::smallint end,
     case when target.entry_type = 'team' then trim(payload->>'discord') else null end,
     case when target.entry_type = 'team' then trim(payload->>'team_name') else null end,
     roster, (payload->>'rules_accepted')::boolean, payload->>'locale',
@@ -104,26 +93,3 @@ begin
   return case when is_full then 'waitlisted' when address like '%@esisa.ac.ma' then 'confirmed' end;
 end;
 $$;
-
--- Same public view as before, plus the school (for the bracket's school tags). Still no contact details.
-drop function public.event_participants(uuid);
-create function public.event_participants(target_event uuid)
-returns table (id uuid, team_name text, players text[], roster jsonb, seed integer, school text)
-language sql stable security definer
-set search_path = public as $$
-  select registration.id, registration.team_name,
-    array(select player->>'handle' from jsonb_array_elements(registration.players) player),
-    coalesce((select jsonb_agg(jsonb_build_object(
-      'handle', player->>'handle',
-      'rank', player->>'rank',
-      'sub', coalesce((player->>'sub')::boolean, false)
-    )) from jsonb_array_elements(registration.players) player), '[]'::jsonb),
-    registration.seed,
-    registration.school
-  from event_registrations registration
-  join events on events.id = registration.event_id
-  where registration.event_id = target_event and registration.status = 'approved' and events.status = 'published'
-  order by registration.created_at;
-$$;
-revoke all on function public.event_participants(uuid) from public;
-grant execute on function public.event_participants(uuid) to anon, authenticated;

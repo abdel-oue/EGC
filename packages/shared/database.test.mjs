@@ -32,7 +32,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
       insert into vault.decrypted_secrets values ('registration_code_secret', 'test-secret');
     `);
 
-    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql", "20261204000000_registration_confirmation.sql"]) {
+    for (const name of ["20261022000000_team_registrations.sql", "20261023000000_club_apps.sql", "20261025000000_event_rules_brackets.sql", "20261030000000_event_seeds.sql", "20261030120000_event_prizes.sql", "20261103000000_forms.sql", "20261124000000_verified_registrations.sql", "20261127000000_event_hub.sql", "20261128000000_tournament_days.sql", "20261204000000_registration_confirmation.sql", "20261205000000_school_details.sql"]) {
       await db.exec(await readFile(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8"));
 
       if (name === "20261022000000_team_registrations.sql") {
@@ -85,7 +85,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
     const registration = {
       event_id: "10000000-0000-0000-0000-000000000001", name: "Captain", email: "captain@example.com",
       code: await code("captain@example.com", "10000000-0000-0000-0000-000000000001"), phone: "+212612345678",
-      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true, school: "EMSI Fès", age: 20,
+      discord: "captain", team_name: "Duo", locale: "fr", rules_accepted: true, school: "EMSI Fès", school_tag: "emsi", age: 20,
       players: [
         { name: "Player One", handle: "Player1#EGC", rank: "gold", sub: false },
         { name: "Player Two", handle: "Player2#EGC", rank: "gold", sub: false },
@@ -152,7 +152,7 @@ test("migrations, submission functions, permissions, media visibility and audit 
     await db.exec("reset role;");
     assert.equal((await db.query("select status from event_registrations where email = 'omar@esisa.ac.ma'")).rows[0].status, "waitlisted");
     // Other schools stay pending until they pay and staff confirm them.
-    assert.deepEqual((await db.query("select status, age from event_registrations where email = 'captain@example.com'")).rows, [{ status: "pending", age: 20 }]);
+    assert.deepEqual((await db.query("select status, age, school_tag from event_registrations where email = 'captain@example.com'")).rows, [{ status: "pending", age: 20, school_tag: "EMSI" }]);
     await db.exec(`
       delete from event_registrations where email in ('nora@esisa.ac.ma', 'omar@esisa.ac.ma');
       update events set max_registrations = null;

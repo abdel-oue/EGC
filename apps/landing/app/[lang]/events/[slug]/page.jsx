@@ -18,6 +18,17 @@ import { getContent, getEventResults } from "@/lib/content";
 import { alternates } from "@/lib/seo";
 import { getDictionary } from "../../dictionaries";
 
+const columns = { 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" };
+
+// ESISA students always register for free; the fee applies to other schools.
+function feeLabel(event, labels) {
+  if (!event.entry_fee) {
+    return labels.feeFree;
+  }
+
+  return (event.allow_any_email ? labels.feeEsisaFree : labels.feeAmount).replace("{fee}", event.entry_fee);
+}
+
 export async function generateStaticParams() {
   const client = publicClient();
   const { data } = client
@@ -73,7 +84,7 @@ export default async function EventPage({ params }) {
       content: (
         <div className="space-y-6">
           <p className="whitespace-pre-line text-lg">{localized(event, "description", locale)}</p>
-          <dl className={`grid gap-4 sm:grid-cols-2 ${event.max_registrations ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+          <dl className={`grid gap-4 sm:grid-cols-2 ${columns[3 + Boolean(event.max_registrations) + (event.entry_fee != null)]}`}>
             <div><dt className="font-bold">{labels.date}</dt><dd>
               {eventDate(event.starts_at, locale)}
               {event.second_day_at && <><br />{eventDate(event.second_day_at, locale)}</>}
@@ -87,6 +98,12 @@ export default async function EventPage({ params }) {
               <div>
                 <dt className="font-bold">{labels.spots}</dt>
                 <dd>{placesLabel(event, labels)}</dd>
+              </div>
+            )}
+            {event.entry_fee != null && (
+              <div>
+                <dt className="font-bold">{labels.entryFee}</dt>
+                <dd>{feeLabel(event, labels)}</dd>
               </div>
             )}
           </dl>

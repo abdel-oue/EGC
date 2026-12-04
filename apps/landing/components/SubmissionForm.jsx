@@ -102,6 +102,10 @@ function VerifyStep({ state, labels, pending, onEdit }) {
 export default function SubmissionForm({ action, locale, labels, rankLabels, event, rulesHref }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [editing, setEditing] = useState(false);
+  const [email, setEmail] = useState("");
+  // The fee notice appears once a complete address outside ESISA is typed.
+  const external = Boolean(event?.allow_any_email) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    !email.trim().toLowerCase().endsWith(schoolDomain);
   const verifying = Boolean(state.verify) && !editing;
   const count = event && needsRoster(event) ? (event.entry_type === "individual" ? 1 : event.player_count) : 0;
   const substitutes = event && needsRoster(event) ? event.substitute_count : 0;
@@ -117,7 +121,7 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
   if (state.ok && state.payment) {
     return (
       <div role="status">
-        <PaymentNotice labels={labels} title={labels.paymentSuccess} />
+        <PaymentNotice labels={labels} fee={event?.entry_fee} title={labels.paymentSuccess} />
       </div>
     );
   }
@@ -147,7 +151,9 @@ export default function SubmissionForm({ action, locale, labels, rankLabels, eve
           labels={labels}
           maxLength={120}
           hint={event && !event.allow_any_email ? labels.schoolEmail.replace("{domain}", schoolDomain) : undefined}
+          onChange={(change) => setEmail(change.target.value)}
         />
+        {external && <PaymentNotice labels={labels} fee={event.entry_fee} />}
         {event ? (
           <>
             <InputField name="phone" label={labels.phone} type="tel" state={state} labels={labels} maxLength={20} hint={labels.phoneHint} />

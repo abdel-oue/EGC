@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- Per-event entry fee (MAD), set in the event settings: shown as an Info card on the event page ("Gratuit pour l'ESISA · 30 MAD autres écoles") and in the payment box.
+- The payment box on the registration form appears only once a non-ESISA email address is typed.
 - Registration: the tournament is presented as students only (ESISA or another school). The school is chosen from a list of Fès schools, or "Autre école" with its name, and players outside ESISA give their age (16 or older).
 - Brackets (event page and live board) show a short school tag next to players from other schools: the listed school's tag (ENSA, UEMF…), or the one the player typed for "Autre école".
 - Registration and confirmation email remind students that a student card is required at check-in.

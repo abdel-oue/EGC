@@ -70,6 +70,7 @@
   "player_count": "Joueurs obligatoires",
   "substitute_count": "Remplaçants optionnels",
   "max_registrations": "Places maximum (vide = illimité ; les inscriptions refusées libèrent leur place)",
+  "entry_fee": "Frais d’inscription (MAD)",
   "show_standings": "Afficher le classement sur le site",
   "role_fr": "Rôle en français",
   "role_en": "Rôle en anglais",
@@ -185,6 +186,7 @@
     "player_count": "1 pour un tournoi individuel.",
     "prizes": "Une ligne par place (vainqueur, finaliste…). Laisse vide pour ne rien afficher.",
     "second_day_at": "Pour un tournoi sur deux jours (ex. finale le samedi suivant). Active un check-in séparé pour ce jour.",
+    "entry_fee": "Montant payé par les joueurs hors ESISA (gratuit pour l’ESISA). Affiché dans les infos de l’événement et dans l’encadré de paiement. Vide = non affiché.",
     "show_standings": "Onglet « Classement » de la page publique : liste des inscrits triés par niveau (têtes de série). Décoche pour le masquer.",
     "payment_deadline": "Pour les externes : après cette date, les non-payés sont signalés « En retard »."
   },

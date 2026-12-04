@@ -4,7 +4,6 @@ import { lang } from "next/root-params";
 import { localized } from "@egc/shared/i18n.js";
 import { registrationFull, registrationOpen } from "@egc/shared/validation.js";
 import PageHeader from "@/components/PageHeader";
-import PaymentNotice from "@/components/PaymentNotice";
 import SubmissionForm from "@/components/SubmissionForm";
 import { ruleSections } from "@/components/Rules";
 import { getContent } from "@/lib/content";
@@ -58,7 +57,6 @@ export default async function RegistrationPage({ params }) {
           <section className="space-y-4">
             <p className="font-bold">{dict.content.studentsOnly}</p>
             <p>{dict.content.esisaFree}</p>
-            <PaymentNotice labels={dict.content} />
           </section>
         )}
         {registrationOpen(event) ? (

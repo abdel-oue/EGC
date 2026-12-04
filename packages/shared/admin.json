@@ -232,6 +232,7 @@
   "fullscreen": "Plein écran",
   "vs": "VS",
   "checked_in_at": "Présent (arrivée)",
+  "confirmation_sent_at": "E-mail de confirmation envoyé le",
   "second_day_at": "Deuxième journée (optionnel) — Africa/Casablanca",
   "payment_deadline": "Date limite de paiement (optionnel) — Africa/Casablanca",
   "waitlist": "Liste d’attente",
